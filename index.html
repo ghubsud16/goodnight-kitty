@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Goodnight Kitty</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#0a0a18}
+body{
+  font-family:Georgia,'Times New Roman',serif;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+  user-select:none;-webkit-user-select:none;
+}
+#game{
+  position:fixed;top:0;left:0;width:100%;height:100%;
+  display:flex;align-items:center;justify-content:center;flex-direction:column;
+  background:linear-gradient(180deg,#0a0a18 0%,#151530 50%,#1a1a35 100%);
+  transition:background 3s ease;
+}
+canvas{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
+#bg{z-index:1}
+#fx{z-index:10}
+
+#moon{
+  position:absolute;top:8%;right:12%;
+  width:55px;height:55px;
+  background:radial-gradient(circle at 35% 35%,#fff8e0,#ffd700);
+  border-radius:50%;
+  box-shadow:0 0 30px rgba(255,215,0,0.25),0 0 60px rgba(255,215,0,0.1);
+  z-index:2;opacity:0;transition:opacity 2s ease,box-shadow 3s ease;
+}
+#moon.on{opacity:1}
+#moon.bright{box-shadow:0 0 50px rgba(255,215,0,0.45),0 0 100px rgba(255,215,0,0.15)}
+
+#title{
+  position:absolute;text-align:center;z-index:12;
+  opacity:0;transition:opacity 1.5s ease;padding:0 20px;
+}
+#title.on{opacity:1}
+#title h1{
+  color:#ffd700;font-size:1.9rem;font-weight:normal;
+  text-shadow:0 0 25px rgba(255,215,0,0.25);margin-bottom:12px;
+}
+#title p{color:rgba(232,213,183,0.5);font-size:0.95rem;font-style:italic}
+
+#lyric{
+  position:absolute;top:15%;text-align:center;z-index:12;
+  color:#e8d5b7;font-size:1.45rem;font-style:italic;
+  opacity:0;transition:opacity 0.8s ease;padding:0 24px;
+  text-shadow:0 0 15px rgba(232,213,183,0.2);line-height:1.4;
+}
+#lyric.on{opacity:1}
+
+#kw{
+  position:relative;z-index:5;
+  opacity:0;transform:translateY(15px);
+  transition:opacity 1.5s ease,transform 1.5s cubic-bezier(.4,0,.2,1);
+}
+#kw.on{opacity:1;transform:translateY(0)}
+#kw svg{width:200px;height:200px;overflow:visible}
+
+#glow{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:280px;height:280px;
+  background:radial-gradient(circle,rgba(255,180,80,0.13) 0%,transparent 70%);
+  border-radius:50%;opacity:0;transition:opacity 2s ease;z-index:-1;
+}
+#glow.on{opacity:1}
+
+#blanket{
+  position:absolute;bottom:2px;left:50%;
+  transform:translateX(-50%) translateY(15px);
+  width:170px;height:55px;
+  background:linear-gradient(135deg,#6c5b8a,#8b7aad,#6c5b8a);
+  border-radius:70px 70px 12px 12px;
+  opacity:0;transition:opacity 1.5s ease,transform 1.5s ease;z-index:6;
+}
+#blanket.on{opacity:1;transform:translateX(-50%) translateY(0)}
+#blanket::before{content:'';position:absolute;top:12px;left:22%;width:8px;height:8px;background:rgba(200,185,220,0.3);border-radius:50%}
+#blanket::after{content:'';position:absolute;top:18px;right:28%;width:6px;height:6px;background:rgba(200,185,220,0.25);border-radius:50%}
+
+#gn{
+  position:absolute;bottom:16%;text-align:center;z-index:20;
+  opacity:0;transition:opacity 2.5s ease;padding:0 28px;
+}
+#gn.on{opacity:1}
+#gn h2{
+  color:#ffd700;font-size:1.65rem;font-weight:normal;
+  text-shadow:0 0 18px rgba(255,215,0,0.25);margin-bottom:10px;
+}
+#gn p{
+  color:rgba(232,213,183,0.6);font-size:1rem;
+  line-height:1.8;font-style:italic;
+}
+
+#hint{
+  position:absolute;bottom:8%;z-index:12;
+  color:rgba(232,213,183,0.4);font-size:0.8rem;
+  letter-spacing:1.5px;animation:pulse 2.5s ease-in-out infinite;
+  transition:opacity 1s ease;
+}
+@keyframes pulse{0%,100%{opacity:.25}50%{opacity:.65}}
+
+#fade{
+  position:absolute;top:0;left:0;width:100%;height:100%;
+  background:rgba(5,5,15,0);transition:background 3s ease;
+  pointer-events:none;z-index:18;
+}
+
+@keyframes breathe{
+  0%,100%{transform:scaleY(1)}
+  50%{transform:scaleY(1.02)}
+}
+@keyframes sway{
+  0%,100%{transform:rotate(0deg)}
+  50%{transform:rotate(7deg)}
+}
+@keyframes purr{
+  0%{transform:translate(0,0) scaleY(1)}
+  25%{transform:translate(.4px,0) scaleY(1.012)}
+  50%{transform:translate(0,0) scaleY(1.02)}
+  75%{transform:translate(-.4px,0) scaleY(1.012)}
+  100%{transform:translate(0,0) scaleY(1)}
+}
+#body-g{transform-origin:100px 150px;animation:breathe 3s ease-in-out infinite}
+#tail-p{transform-origin:148px 150px;animation:sway 2.8s ease-in-out infinite}
+#el ellipse,#er ellipse{transition:ry .3s ease,cy .3s ease}
+#sl,#sr{transition:opacity .3s ease}
+
+@keyframes purrLyric{
+  0%,100%{transform:translateX(0)}
+  33%{transform:translateX(.6px)}
+  66%{transform:translateX(-.6px)}
+}
+.purr-lyric{animation:purrLyric .25s ease-in-out infinite}
+
+.pet-ring{
+  position:absolute;pointer-events:none;z-index:11;
+  width:40px;height:40px;border:2px solid rgba(255,200,150,0.5);
+  border-radius:50%;animation:ring .6s ease-out forwards;
+}
+@keyframes ring{
+  0%{transform:translate(-50%,-50%) scale(0.3);opacity:1}
+  100%{transform:translate(-50%,-50%) scale(1.5);opacity:0}
+}
+
+#ilu{
+  position:absolute;top:22%;left:0;right:0;z-index:15;text-align:center;
+  opacity:0;transform:scale(0.3);
+  transition:opacity 1s ease,transform 1s cubic-bezier(.175,.885,.32,1.275);
+  pointer-events:none;
+}
+#ilu.on{opacity:1;transform:scale(1)}
+#ilu h2{
+  color:#ff8ba7;font-size:2.4rem;font-weight:normal;
+  text-shadow:0 0 30px rgba(255,139,167,0.4),0 0 60px rgba(255,139,167,0.15);
+  animation:iluGlow 2s ease-in-out infinite;
+  line-height:1.3;
+}
+@keyframes iluGlow{
+  0%,100%{text-shadow:0 0 30px rgba(255,139,167,0.35),0 0 60px rgba(255,139,167,0.1)}
+  50%{text-shadow:0 0 50px rgba(255,139,167,0.55),0 0 90px rgba(255,139,167,0.2)}
+}
+#ilu-end{
+  color:#ff8ba7;font-size:1.35rem;font-style:italic;
+  margin-top:18px;opacity:0;transform:translateY(10px) scale(0.9);
+  transition:opacity 1.5s ease,transform 1.5s cubic-bezier(.175,.885,.32,1.275);
+}
+#ilu-end.on{
+  opacity:1;transform:translateY(0) scale(1);
+  animation:iluPulse 2.5s ease-in-out infinite 0.5s;
+}
+@keyframes iluPulse{
+  0%,100%{text-shadow:0 0 15px rgba(255,139,167,0.25);transform:translateY(0) scale(1)}
+  50%{text-shadow:0 0 35px rgba(255,139,167,0.5);transform:translateY(-2px) scale(1.03)}
+}
+</style>
+</head>
+<body>
+<div id="game">
+  <canvas id="bg"></canvas>
+  <canvas id="fx"></canvas>
+  <div id="moon"></div>
+  <div id="title"><h1>Goodnight Kitty</h1><p>a tiny bedtime story, just for you</p></div>
+  <div id="lyric"></div>
+
+  <div id="kw">
+    <div id="glow"></div>
+    <svg viewBox="0 0 200 200">
+      <ellipse cx="100" cy="183" rx="45" ry="4.5" fill="rgba(0,0,0,0.1)"/>
+      <path id="tail-p" d="M155 148 Q178 138 175 115 Q172 96 186 90" fill="none" stroke="#d4c5a9" stroke-width="7" stroke-linecap="round"/>
+      <g id="body-g">
+        <ellipse cx="100" cy="148" rx="55" ry="38" fill="#d4c5a9"/>
+        <ellipse cx="100" cy="150" rx="32" ry="21" fill="#e8dcc8"/>
+        <ellipse cx="68" cy="176" rx="13" ry="7" fill="#d4c5a9"/>
+        <ellipse cx="132" cy="176" rx="13" ry="7" fill="#d4c5a9"/>
+        <ellipse cx="68" cy="176" rx="7" ry="3.5" fill="#e8dcc8" opacity=".35"/>
+        <ellipse cx="132" cy="176" rx="7" ry="3.5" fill="#e8dcc8" opacity=".35"/>
+      </g>
+      <g id="head-g">
+        <polygon points="63,52 53,18 83,42" fill="#d4c5a9"/>
+        <polygon points="137,52 147,18 117,42" fill="#d4c5a9"/>
+        <polygon points="65,48 58,25 79,43" fill="#f0b8b8"/>
+        <polygon points="135,48 142,25 121,43" fill="#f0b8b8"/>
+        <circle cx="100" cy="78" r="42" fill="#d4c5a9"/>
+        <circle cx="100" cy="82" r="25" fill="#e2d5bf" opacity=".2"/>
+        <g id="el"><ellipse cx="82" cy="76" rx="7" ry="7" fill="#2a2a3e"/><circle id="sl" cx="85" cy="73" r="2.5" fill="#fff"/></g>
+        <g id="er"><ellipse cx="118" cy="76" rx="7" ry="7" fill="#2a2a3e"/><circle id="sr" cx="121" cy="73" r="2.5" fill="#fff"/></g>
+        <ellipse cx="100" cy="90" rx="3.5" ry="2.5" fill="#f0a0a0"/>
+        <path id="mouth" d="M94 94 Q97 99 100 94 Q103 99 106 94" fill="none" stroke="#c09080" stroke-width="1.5" stroke-linecap="round"/>
+        <ellipse id="cl" cx="70" cy="87" rx="9" ry="5" fill="rgba(255,150,150,0.18)"/>
+        <ellipse id="cr" cx="130" cy="87" rx="9" ry="5" fill="rgba(255,150,150,0.18)"/>
+        <g opacity=".45">
+          <line x1="62" y1="86" x2="36" y2="83" stroke="#b0a090" stroke-width="1.1"/>
+          <line x1="62" y1="92" x2="34" y2="96" stroke="#b0a090" stroke-width="1.1"/>
+          <line x1="138" y1="86" x2="164" y2="83" stroke="#b0a090" stroke-width="1.1"/>
+          <line x1="138" y1="92" x2="166" y2="96" stroke="#b0a090" stroke-width="1.1"/>
+        </g>
+      </g>
+    </svg>
+    <div id="blanket"></div>
+  </div>
+
+  <div id="ilu"><h2>I love you ❤️</h2></div>
+
+  <div id="gn">
+    <h2>Sweet Dreams</h2>
+    <p>Sleep tight, my love.<br>This little kitty will watch<br>over your dreams tonight.</p>
+    <div id="ilu-end">I love you ❤️</div>
+  </div>
+  <div id="hint">tap anywhere</div>
+  <div id="fade"></div>
+</div>
+
+<script>
+(()=>{
+  const $=id=>document.getElementById(id);
+  const W=()=>window.innerWidth, H=()=>window.innerHeight;
+
+  // --- Canvas setup ---
+  const bgC=$('bg'), fxC=$('fx');
+  const bgX=bgC.getContext('2d'), fxX=fxC.getContext('2d');
+
+  function resize(){
+    const d=window.devicePixelRatio||1;
+    [bgC,fxC].forEach(c=>{
+      c.width=W()*d; c.height=H()*d;
+      c.style.width=W()+'px'; c.style.height=H()+'px';
+      c.getContext('2d').setTransform(d,0,0,d,0,0);
+    });
+    makeStars();
+  }
+
+  // --- Stars ---
+  let stars=[];
+  function makeStars(){
+    stars=[];
+    const n=Math.min(120, Math.floor(W()*H()/5000));
+    for(let i=0;i<n;i++){
+      stars.push({
+        x:Math.random()*W(), y:Math.random()*H()*0.7,
+        r:Math.random()*1.6+0.3,
+        sp:Math.random()*0.012+0.004,
+        off:Math.random()*Math.PI*2,
+        base:0.15+Math.random()*0.5
+      });
+    }
+  }
+
+  function drawStars(t){
+    bgX.clearRect(0,0,W(),H());
+    for(const s of stars){
+      const a=s.base+Math.sin(t*s.sp+s.off)*0.35;
+      bgX.beginPath();
+      bgX.arc(s.x,s.y,s.r,0,Math.PI*2);
+      bgX.fillStyle=`rgba(255,248,230,${Math.max(.05,a)})`;
+      bgX.fill();
+    }
+  }
+
+  // --- Particles ---
+  const parts=[];
+  function emit(type,x,y,n=1){
+    for(let i=0;i<n;i++){
+      const p={type,x,y,age:0};
+      if(type==='heart'){
+        p.vx=(Math.random()-.5)*1.2; p.vy=-(Math.random()*1.5+.8);
+        p.life=65+Math.random()*25; p.sz=14+Math.random()*8;
+      }else if(type==='zzz'){
+        p.vx=Math.random()*.4+.2; p.vy=-(Math.random()*.7+.35);
+        p.life=100+Math.random()*40; p.sz=14+Math.random()*10;
+        p.ch=['z','Z','z'][Math.floor(Math.random()*3)];
+      }else if(type==='sparkle'){
+        p.vx=(Math.random()-.5)*1.8; p.vy=-(Math.random()*1.5+.5);
+        p.life=30+Math.random()*20; p.sz=2.5+Math.random()*3;
+      }else if(type==='note'){
+        p.vx=(Math.random()-.5)*.4; p.vy=-(Math.random()*.5+.3);
+        p.life=65; p.sz=11+Math.random()*5;
+      }else if(type==='tap'){
+        const a=Math.random()*Math.PI*2, sp=Math.random()*1.5+.5;
+        p.vx=Math.cos(a)*sp; p.vy=Math.sin(a)*sp;
+        p.life=22+Math.random()*12; p.sz=1.5+Math.random()*2;
+      }else if(type==='star'){
+        p.vx=(Math.random()-.5)*1; p.vy=-(Math.random()*1+.3);
+        p.life=50+Math.random()*30; p.sz=6+Math.random()*4;
+      }
+      parts.push(p);
+    }
+  }
+
+  function drawParts(){
+    fxX.clearRect(0,0,W(),H());
+    for(let i=parts.length-1;i>=0;i--){
+      const p=parts[i];
+      p.age++;
+      const al=1-p.age/p.life;
+      if(al<=0){parts.splice(i,1);continue}
+      p.x+=p.vx; p.y+=p.vy;
+      fxX.save(); fxX.globalAlpha=al;
+
+      if(p.type==='heart'){
+        fxX.font=p.sz+'px serif';
+        fxX.fillText('❤️',p.x-p.sz/2,p.y);
+      }else if(p.type==='zzz'){
+        fxX.fillStyle='#a8b8d8';
+        fxX.font='italic bold '+p.sz+'px Georgia';
+        fxX.fillText(p.ch,p.x,p.y);
+      }else if(p.type==='sparkle'){
+        fxX.fillStyle='#ffd700';
+        const s=p.sz;
+        fxX.beginPath();
+        for(let j=0;j<4;j++){
+          const a1=(j/4)*Math.PI*2-Math.PI/2;
+          const a2=((j+.5)/4)*Math.PI*2-Math.PI/2;
+          fxX.lineTo(p.x+Math.cos(a1)*s, p.y+Math.sin(a1)*s);
+          fxX.lineTo(p.x+Math.cos(a2)*s*.35, p.y+Math.sin(a2)*s*.35);
+        }
+        fxX.closePath(); fxX.fill();
+      }else if(p.type==='note'){
+        fxX.fillStyle='#c8b8e8';
+        fxX.font=p.sz+'px serif';
+        fxX.fillText('♪',p.x,p.y);
+      }else if(p.type==='tap'){
+        fxX.fillStyle='#ffe4c8';
+        fxX.beginPath();
+        fxX.arc(p.x,p.y,p.sz*al,0,Math.PI*2);
+        fxX.fill();
+      }else if(p.type==='star'){
+        fxX.fillStyle='#ffeebb';
+        fxX.font=p.sz+'px serif';
+        fxX.fillText('✨',p.x-p.sz/2,p.y);
+      }
+      fxX.restore();
+    }
+  }
+
+  // --- Shooting stars ---
+  let lastShoot=0;
+  function maybeShootingStar(t){
+    if(t-lastShoot<8000||Math.random()>.003) return;
+    lastShoot=t;
+    const sx=Math.random()*W()*.6+W()*.2, sy=Math.random()*H()*.3;
+    for(let i=0;i<6;i++){
+      setTimeout(()=>{
+        const p={type:'shoot',x:sx+i*12,y:sy+i*8,age:0,life:18,
+          vx:3+Math.random(),vy:2+Math.random(),sz:1.5-i*.2};
+        parts.push(p);
+      },i*30);
+    }
+  }
+
+  // --- Game state ---
+  let stage=-1, canTap=false;
+  let ivals=[];
+  const clearIvals=()=>{ivals.forEach(clearInterval);ivals=[]};
+
+  const lyrics=['','soft kitty...','warm kitty...','little ball of fur...','','happy kitty...','sleepy kitty...','purr purr purr...',''];
+
+  // DOM elements
+  const moon=$('moon'), title=$('title'), lyric=$('lyric');
+  const kw=$('kw'), glow=$('glow'), blanket=$('blanket');
+  const gn=$('gn'), hint=$('hint'), fade=$('fade');
+  const bodyG=$('body-g'), tailP=$('tail-p');
+  const elG=$('el'), erG=$('er'), sl=$('sl'), sr=$('sr');
+  const mouth=$('mouth'), cl=$('cl'), cr=$('cr');
+  const ilu=$('ilu'), iluEnd=$('ilu-end');
+
+  function setEyes(state){
+    const lE=elG.querySelector('ellipse'), rE=erG.querySelector('ellipse');
+    lE.setAttribute('cy','76'); rE.setAttribute('cy','76');
+    switch(state){
+      case 'open':
+        lE.setAttribute('ry','7'); rE.setAttribute('ry','7');
+        sl.style.opacity='1'; sr.style.opacity='1'; break;
+      case 'half':
+        lE.setAttribute('ry','3'); rE.setAttribute('ry','3');
+        sl.style.opacity='0'; sr.style.opacity='0'; break;
+      case 'closed':
+        lE.setAttribute('ry','1.5'); rE.setAttribute('ry','1.5');
+        sl.style.opacity='0'; sr.style.opacity='0'; break;
+      case 'happy':
+        lE.setAttribute('ry','2'); rE.setAttribute('ry','2');
+        lE.setAttribute('cy','73'); rE.setAttribute('cy','73');
+        sl.style.opacity='0'; sr.style.opacity='0'; break;
+    }
+  }
+
+  let blinkId=null;
+  function startBlink(def='open'){
+    stopBlink();
+    blinkId=setInterval(()=>{
+      if(Math.random()>.5) return;
+      setEyes('closed');
+      setTimeout(()=>setEyes(def),160);
+    },2200);
+  }
+  function stopBlink(){if(blinkId){clearInterval(blinkId);blinkId=null}}
+
+  function showLyric(txt){
+    lyric.classList.remove('on','purr-lyric');
+    setTimeout(()=>{
+      lyric.textContent=txt;
+      if(txt) lyric.classList.add('on');
+    },350);
+  }
+
+  function kCenter(){
+    const r=kw.getBoundingClientRect();
+    return{x:r.left+r.width/2, y:r.top+r.height*.35};
+  }
+
+  function petRing(x,y){
+    const d=document.createElement('div');
+    d.className='pet-ring';
+    d.style.left=x+'px'; d.style.top=y+'px';
+    $('game').appendChild(d);
+    setTimeout(()=>d.remove(),600);
+  }
+
+  // --- Stage transitions ---
+  function advance(){
+    if(!canTap) return;
+    canTap=false;
+    stage++;
+    clearIvals();
+
+    const delay=(fn,ms)=>setTimeout(fn,ms);
+    const repeat=(fn,ms)=>{const id=setInterval(fn,ms);ivals.push(id)};
+
+    switch(stage){
+      case 0: // Title
+        moon.classList.add('on');
+        delay(()=>{title.classList.add('on'); delay(()=>canTap=true,700)},600);
+        break;
+
+      case 1: // Soft kitty
+        title.classList.remove('on');
+        delay(()=>{
+          showLyric(lyrics[1]);
+          kw.classList.add('on');
+          setEyes('open');
+          startBlink('open');
+          delay(()=>canTap=true,800);
+        },700);
+        break;
+
+      case 2: // Warm kitty
+        showLyric(lyrics[2]);
+        glow.classList.add('on');
+        cl.setAttribute('fill','rgba(255,150,150,0.4)');
+        cr.setAttribute('fill','rgba(255,150,150,0.4)');
+        {const c=kCenter();
+          for(let i=0;i<8;i++) delay(()=>emit('sparkle',c.x+(Math.random()-.5)*90,c.y+(Math.random()-.5)*50),i*200);
+        }
+        delay(()=>canTap=true,1000);
+        break;
+
+      case 3: // Little ball of fur
+        showLyric(lyrics[3]);
+        tailP.setAttribute('d','M148 158 Q165 170 150 178 Q130 185 108 178');
+        tailP.style.animation='none';
+        kw.style.transform='scale(0.93) translateY(6px)';
+        {const c=kCenter();
+          for(let i=0;i<5;i++) delay(()=>emit('star',c.x+(Math.random()-.5)*70,c.y+(Math.random()-.5)*40),i*300);
+        }
+        delay(()=>canTap=true,1100);
+        break;
+
+      case 4: // I love you (after little ball of fur)
+        showLyric('');
+        delay(()=>{
+          ilu.classList.add('on');
+          const cx=W()/2, cy=H()/2;
+          for(let i=0;i<12;i++){
+            delay(()=>emit('heart',cx+(Math.random()-.5)*120,cy+(Math.random()-.5)*80),i*150);
+          }
+          for(let i=0;i<8;i++){
+            delay(()=>emit('sparkle',cx+(Math.random()-.5)*200,cy+(Math.random()-.5)*150),i*200+100);
+          }
+        },300);
+        stopBlink(); setEyes('happy');
+        delay(()=>canTap=true,2000);
+        break;
+
+      case 5: // Happy kitty
+        ilu.classList.remove('on');
+        delay(()=>{
+          showLyric(lyrics[5]);
+          startBlink('happy');
+          mouth.setAttribute('d','M92 92 Q96 99 100 92 Q104 99 108 92');
+          {const c=kCenter();
+            repeat(()=>emit('heart',c.x+(Math.random()-.5)*50,c.y-15),450);
+          }
+        },400);
+        delay(()=>canTap=true,1200);
+        break;
+
+      case 6: // Sleepy kitty
+        showLyric(lyrics[6]);
+        stopBlink(); setEyes('half'); startBlink('half');
+        mouth.setAttribute('d','M96 93 Q98 96 100 93 Q102 96 104 93');
+        $('game').style.background='linear-gradient(180deg,#060612 0%,#0e0e22 50%,#0a1028 100%)';
+        moon.classList.add('bright');
+        delay(()=>canTap=true,1200);
+        break;
+
+      case 7: // Purr purr purr
+        showLyric(lyrics[7]);
+        delay(()=>lyric.classList.add('purr-lyric'),500);
+        stopBlink(); setEyes('closed');
+        mouth.setAttribute('d','M97 93 Q98.5 95 100 93 Q101.5 95 103 93');
+        bodyG.style.animation='purr .5s ease-in-out infinite';
+        {const c=kCenter();
+          repeat(()=>emit('zzz',c.x+35,c.y-35),850);
+          repeat(()=>emit('note',c.x+(Math.random()-.5)*50,c.y-5),1400);
+        }
+        delay(()=>canTap=true,1800);
+        break;
+
+      case 8: // Goodnight
+        showLyric('');
+        blanket.classList.add('on');
+        hint.style.animation='none';
+        hint.style.opacity='0';
+        fade.style.background='rgba(5,5,15,0.2)';
+        $('game').style.background='linear-gradient(180deg,#040410 0%,#0a0a1a 50%,#080820 100%)';
+        clearIvals();
+        {const c=kCenter();
+          repeat(()=>emit('zzz',c.x+35,c.y-35),1100);
+        }
+        delay(()=>gn.classList.add('on'),1600);
+        delay(()=>{
+          iluEnd.classList.add('on');
+          const c=kCenter();
+          for(let i=0;i<6;i++) delay(()=>emit('heart',c.x+(Math.random()-.5)*100,c.y+80),i*250);
+        },3200);
+        canTap=false;
+        delay(()=>canTap=true,2500);
+        break;
+    }
+  }
+
+  // --- Input (mobile-friendly) ---
+  let tapLock=false;
+  let usedTouch=false;
+  function handleTap(e){
+    if(tapLock) return;
+    tapLock=true;
+    setTimeout(()=>tapLock=false,350);
+
+    let x=W()/2, y=H()/2;
+    if(e.touches&&e.touches.length>0){x=e.touches[0].clientX;y=e.touches[0].clientY}
+    else if(e.clientX){x=e.clientX;y=e.clientY}
+
+    emit('tap',x,y,5);
+    petRing(x,y);
+
+    if(stage>=8){
+      const c=kCenter();
+      emit('heart',c.x+(Math.random()-.5)*40,c.y-15,1);
+      emit('sparkle',x,y,2);
+      return;
+    }
+    advance();
+  }
+
+  document.addEventListener('touchstart',function(e){
+    e.preventDefault();
+    usedTouch=true;
+    handleTap(e);
+  },{passive:false});
+  document.addEventListener('click',function(e){
+    if(usedTouch){usedTouch=false;return}
+    handleTap(e);
+  });
+
+  // --- Render ---
+  function loop(t){
+    drawStars(t);
+    drawParts();
+    maybeShootingStar(t);
+    requestAnimationFrame(loop);
+  }
+
+  // --- Init ---
+  resize();
+  window.addEventListener('resize',resize);
+  requestAnimationFrame(loop);
+  setTimeout(()=>{canTap=true;advance()},400);
+})();
+</script>
+</body>
+</html>
